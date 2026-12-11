@@ -29,8 +29,7 @@ An online retailer sends the same marketing to every customer. Which customers a
 | 2. Cleaning | `sql/02_data_cleaning.sql` | Keeps valid sales only and removes exact duplicates, creating `transactions_clean` |
 | 3. RFM | `sql/03_rfm_calculation.sql` | Calculates Recency, Frequency and Monetary values with CTEs and scores each from 1 to 5 with `PERCENT_RANK` |
 | 4. Segments | `sql/04_segmentation.sql` | Maps the scores to 9 segments with `CASE` rules |
-| 5. Validation | `sql/05_validation_checks.sql` | Returns one results grid: row counts, revenue, segments and 3 checks |
-| 6. Dashboard | `powerbi/ecommerce-rfm-analysis.pbix` | 5 Power BI pages with DAX measures and a drill-through customer card |
+| 5. Dashboard | `powerbi/ecommerce-rfm-analysis.pbix` | 5 Power BI pages with DAX measures and a drill-through customer card |
 
 ### Cleaning rules
 | Rule | Reason |
@@ -106,14 +105,6 @@ Amounts and percentages are rounded, so they may not add up exactly.
 
 These are suggestions from a portfolio case study. They haven't been tested with real campaigns.
 
-## Data quality and validation
-`sql/05_validation_checks.sql` returns the counts above plus 3 checks. All 3 return 0:
-1. Revenue in the RFM table minus revenue in the clean table
-2. Customers in the segment table minus customers in the clean table
-3. Number of equal Recency, Frequency or Monetary values that received different scores
-
-Of the 26,124 exact duplicates removed, 14,824 fall in 1-9 Dec 2010, the period that appears in both yearly sheets of the source file.
-
 ## Limitations
 - Monetary is total historical spend over two years, not a forecast. "At Risk" means a customer's buying has slowed, not that they have definitely left.
 - Only customers with an ID are included. Guest checkouts are excluded.
@@ -125,8 +116,7 @@ Of the 26,124 exact duplicates removed, 14,824 fall in 1-9 Dec 2010, the period 
 1. Create a PostgreSQL database and run `sql/01_create_tables.sql`.
 2. Import the CSV into `online_retail_raw` **once** (pgAdmin: right-click the table > Import/Export Data, with the header option on).
 3. Check the import: `SELECT COUNT(*) FROM online_retail_raw;` should return 1,067,371. If it returns 2,134,742, the file was imported twice. Run `TRUNCATE online_retail_raw;` and import it once more.
-4. Run `02`, `03` and `04` in order, then `05_validation_checks.sql`. Compare the results with the expected values at the top of `05`. All 3 CHECK rows should be 0.
-5. Open `powerbi/ecommerce-rfm-analysis.pbix`, go to Transform data > Data source settings, point it to your server and database, and click Refresh.
+4. Open `powerbi/ecommerce-rfm-analysis.pbix`, go to Transform data > Data source settings, point it to your server and database, and click Refresh.
 
 ## Tech stack
 - **Database:** PostgreSQL (pgAdmin): CTEs, `CASE` rules, `PERCENT_RANK` scoring and validation queries
@@ -136,7 +126,6 @@ Of the 26,124 exact duplicates removed, 14,824 fall in 1-9 Dec 2010, the period 
 ### v2 (October 2026)
 - **Fixed duplicate removal.** v1 treated rows as duplicates when they shared invoice, customer, date, quantity and price, without checking the product. This deleted 288,767 real product lines. v2 removes exact duplicates only (rows identical in every column).
 - **Tie-safe scoring.** v1 used `NTILE(5)`, which can give customers with identical values different scores. v2 uses `PERCENT_RANK`.
-- **Added `05_validation_checks.sql`** with reconciliation checks.
 - **Currency:** the dashboard now shows £. v1 showed dollar signs by mistake, but the data has always been in pounds sterling.
 
 | Metric | v1 | v2 |
